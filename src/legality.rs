@@ -18,6 +18,8 @@ fn init_rules() -> Vec<Box<dyn Rule>> {
         Box::new(PawnOn3rdRankRule::new()),
         Box::new(CornerKnightRule::new()),
         Box::new(CapturesBoundsRule::new()),
+        Box::new(FileCrossingsRule::new()),
+        Box::new(PawnAssignmentsRule::new()),
         Box::new(SurpassedPawnsRule::new()),
         Box::new(UnretractableRule::new()),
         Box::new(MobilityRule::new()),

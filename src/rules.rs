@@ -65,6 +65,12 @@ pub use route_to_reachable::*;
 mod nb_captures;
 pub use nb_captures::*;
 
+mod file_crossings;
+pub use file_crossings::*;
+
+mod pawn_assignments;
+pub use pawn_assignments::*;
+
 mod surpassed_pawns;
 pub use surpassed_pawns::*;
 
