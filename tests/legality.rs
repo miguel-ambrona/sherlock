@@ -75,6 +75,13 @@ fn test_legality_misc() {
         ("2k5/8/8/2K2B2/4B1B1/3B1B2/2B1B1B1/3B4 b - -", Legal),
         ("2k5/8/8/2K2B2/4B1B1/3B1B2/2B1B1B1/3B1B2 b - -", Illegal),
 
+        // file crossings: all 15 captures in these positions must have been
+        // performed by pawns, which heavily constrains the color of every pawn
+        ("8/2PPPPpP/3PppK1/4pP1p/4p1k1/5p1P/8/8 b - -", Legal),
+        ("8/2PPPPPP/3pppK1/4pP1p/4p1k1/5p1P/8/8 b - -", Illegal),
+        ("8/2PPPPpP/3PppK1/4Pp1p/4p1k1/5p1P/8/8 b - -", Illegal),
+        ("8/2PPPPpP/3pPpK1/4pP1p/4p1k1/5p1P/8/8 b - -", Illegal),
+
         // github issues #36 - #44
         ("rnbqkbnr/ppp2ppp/4p3/3P4/3p4/4P3/PPP2PPP/RNBQKBNR b - -", Illegal),
         ("7b/6p1/3k4/8/8/2K5/8/8 w - -", Illegal),
