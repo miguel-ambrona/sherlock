@@ -68,6 +68,9 @@ pub use nb_captures::*;
 mod file_crossings;
 pub use file_crossings::*;
 
+mod pawn_assignments;
+pub use pawn_assignments::*;
+
 mod surpassed_pawns;
 pub use surpassed_pawns::*;
 

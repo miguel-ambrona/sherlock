@@ -7,6 +7,7 @@
 //! If there are not enough missing opponents, the position is illegal.
 //! Otherwise, we refine the upper bounds on the number of captures.
 
+use arrayvec::ArrayVec;
 use chess::{BitBoard, Color, File, Piece, Square, ALL_COLORS, ALL_FILES, EMPTY, NUM_FILES};
 
 use super::Rule;
@@ -91,7 +92,10 @@ impl Rule for FileCrossingsRule {
 /// The costs (lower bounds on the number of captures) of the pawn origins of
 /// a given color, depending on which pawn on the board (if any) they are
 /// assigned to.
-struct PawnCosts {
+pub(super) struct PawnCosts {
+    /// The squares of the pawns on the board.
+    pub(super) squares: Vec<Square>,
+
     /// `assigned[i][f]` is the cost of assigning the `i`-th pawn on the board
     /// to the origin on file `f`, or `None` if this assignment is impossible.
     assigned: Vec<[Option<i32>; NUM_FILES]>,
@@ -101,8 +105,22 @@ struct PawnCosts {
     unassigned: [i32; NUM_FILES],
 }
 
+/// An assignment of the pawns on the board (of a certain color) to distinct
+/// origins.
+#[derive(Debug, Clone)]
+pub(super) struct Assignment {
+    /// `files[i]` is the index of the origin file of the `i`-th pawn.
+    pub(super) files: ArrayVec<usize, NUM_FILES>,
+
+    /// `costs[f]` is the cost of the origin on file `f` under this assignment.
+    pub(super) costs: [i32; NUM_FILES],
+
+    /// The squares of the pawns that are on their origin file.
+    pub(super) stayers: BitBoard,
+}
+
 impl PawnCosts {
-    fn new(analysis: &Analysis, color: Color) -> Self {
+    pub(super) fn new(analysis: &Analysis, color: Color) -> Self {
         let pawns = analysis.board.pieces(Piece::Pawn) & analysis.board.color_combined(color);
         let origin = |file: File| Square::make_square(color.to_second_rank(), file);
         let unassigned =
@@ -124,9 +142,86 @@ impl PawnCosts {
             })
             .collect();
         PawnCosts {
+            squares: pawns.into_iter().collect(),
             assigned,
             unassigned,
         }
+    }
+
+    /// All the assignments of the pawns on the board to distinct origins whose
+    /// total cost does not exceed the given budget.
+    /// Returns `None` if there are more than `limit` of them.
+    pub(super) fn assignments_within(&self, budget: i32, limit: usize) -> Option<Vec<Assignment>> {
+        let mut result = vec![];
+        let mut files = ArrayVec::new();
+        let min_extras: Option<i32> = (0..self.assigned.len()).map(|i| self.min_extra(i)).sum();
+        if let Some(min_extras) = min_extras {
+            let total = self.unassigned.iter().sum::<i32>() + min_extras;
+            if !self.enumerate(budget, limit, 0, total, &mut files, &mut result) {
+                return None;
+            }
+        }
+        Some(result)
+    }
+
+    /// The minimum extra cost of assigning the `i`-th pawn to some origin.
+    /// Returns `None` if this pawn cannot be assigned to any origin.
+    fn min_extra(&self, i: usize) -> Option<i32> {
+        (0..NUM_FILES)
+            .filter_map(|f| self.assigned[i][f].map(|c| c - self.unassigned[f]))
+            .min()
+    }
+
+    /// Extends the partial assignment `files` in all possible ways, pushing the
+    /// complete ones to `result`. Here, `total` is a lower bound on the cost of
+    /// any extension, where the remaining pawns contribute with their minimum
+    /// extra cost.
+    /// Returns `false` iff the limit was exceeded.
+    fn enumerate(
+        &self,
+        budget: i32,
+        limit: usize,
+        used: usize,
+        total: i32,
+        files: &mut ArrayVec<usize, NUM_FILES>,
+        result: &mut Vec<Assignment>,
+    ) -> bool {
+        if total > budget {
+            return true;
+        }
+        let i = files.len();
+        if i == self.assigned.len() {
+            if result.len() >= limit {
+                return false;
+            }
+            let mut costs = self.unassigned;
+            let mut stayers = EMPTY;
+            for (j, &f) in files.iter().enumerate() {
+                costs[f] = self.assigned[j][f].unwrap();
+                if self.squares[j].get_file().to_index() == f {
+                    stayers |= BitBoard::from_square(self.squares[j]);
+                }
+            }
+            result.push(Assignment {
+                files: files.clone(),
+                costs,
+                stayers,
+            });
+            return true;
+        }
+        let min_extra = self.min_extra(i).unwrap_or(0);
+        for f in (0..NUM_FILES).filter(|f| used & (1 << f) == 0) {
+            if let Some(c) = self.assigned[i][f] {
+                files.push(f);
+                let new_total = total + c - self.unassigned[f] - min_extra;
+                let ok = self.enumerate(budget, limit, used | (1 << f), new_total, files, result);
+                files.pop();
+                if !ok {
+                    return false;
+                }
+            }
+        }
+        true
     }
 
     /// The minimum, over all assignments of the pawns on the board to distinct

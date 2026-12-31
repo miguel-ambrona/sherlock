@@ -81,6 +81,16 @@ fn test_legality_misc() {
         ("8/2PPPPPP/3pppK1/4pP1p/4p1k1/5p1P/8/8 b - -", Illegal),
         ("8/2PPPPpP/3PppK1/4Pp1p/4p1k1/5p1P/8/8 b - -", Illegal),
         ("8/2PPPPpP/3pPpK1/4pP1p/4p1k1/5p1P/8/8 b - -", Illegal),
+        // pawn assignments: in these, opposing pawns would have passed each
+        // other on the F-file (resp. the H-file)
+        ("8/2PPPPpP/3PpPK1/4pp1p/4p1k1/5p1P/8/8 b - -", Illegal),
+        ("8/2PPPPpP/3PppK1/4pP1P/4p1k1/5p1p/8/8 b - -", Illegal),
+        // opposing pawns have passed each other on most files
+        ("rn2k1nr/3p4/1P2Pp1P/P1P3P1/4p3/ppp2Ppp/3P4/RN1QK1NR w - -", Illegal),
+        ("rn2k1nr/3p4/1P2Pp1P/P1P3P1/4p3/ppp2Ppp/3P4/RN2K1NR w - -", Illegal),
+        ("rnbk2nr/PP3PPP/1P3P2/8/6p1/ppppppp1/8/RN2K1NR w - -", Illegal),
+        ("rn1k2nr/PP3PPP/1P3P2/8/6p1/ppppppp1/8/RN2K1NR w - -", Illegal),
+        ("rn1k2n1/PP3PPP/1P3P2/8/6p1/ppppppp1/8/RN2K1NR w - -", Legal),
 
         // github issues #36 - #44
         ("rnbqkbnr/ppp2ppp/4p3/3P4/3p4/4P3/PPP2PPP/RNBQKBNR b - -", Illegal),
